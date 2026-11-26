@@ -378,7 +378,7 @@ mod tests {
     #[test]
     fn concat_usa_protocolo_con_nombres_relativos() {
         let a = concat_args(
-            &[PathBuf::from(r"C:\b\seg001.ts"), PathBuf::from(r"C:\b\seg002.ts")],
+            &[Path::new("b").join("seg001.ts"), Path::new("b").join("seg002.ts")],
             Path::new("out.mp4"),
         );
         assert!(a.contains(&"concat:seg001.ts|seg002.ts".to_string()));
