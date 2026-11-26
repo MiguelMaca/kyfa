@@ -16,7 +16,7 @@ jobs:
         run: cargo build --release --locked
       - name: Test
         run: cargo test --locked
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: kyfa-windows
           path: target/release/kyfa.exe
