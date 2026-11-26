@@ -1,0 +1,50 @@
+[package]
+name = "kyfa"
+version = "0.1.0"
+edition = "2021"
+description = "Kyfa: mezclador de audio por categorias, cambio de dispositivos, motor virtual, EQ y clips (Windows)"
+
+[dependencies]
+eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts"] }
+# Solo para activar los iconos monocromaticos (emoji) de las fuentes de egui.
+egui = { version = "0.37.0", default-features = false, features = ["monochrome_emoji_fonts"] }
+serde = { version = "1.0", features = ["derive"] }
+toml = "1.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-core = "=0.62.2"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "=0.62.2"
+features = [
+  "Win32_Foundation",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+  "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
+  "Win32_System_WinRT",
+  "Win32_System_SystemInformation",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell",
+  "Win32_System_Registry",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_Devices_FunctionDiscovery",
+  "Win32_Security",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_HiDpi",
+]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

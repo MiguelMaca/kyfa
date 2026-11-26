@@ -1,0 +1,3 @@
+# CRT estatica: el .exe no necesita instalar el runtime de Visual C++.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
