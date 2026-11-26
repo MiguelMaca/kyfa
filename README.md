@@ -7,7 +7,7 @@ DESCARGAR
 ---------
 En la pagina de Releases del repositorio (https://github.com/MiguelMaca/kyfa/releases):
 
-- "Kyfa (develop)": la ultima compilacion de la rama develop (se actualiza sola
+- "Kyfa vX.Y.Z (develop)": la ultima compilacion de la rama develop (se actualiza sola
   con cada cambio). Las versiones estables se llaman "Kyfa vX.Y.Z".
 
 Windows 10/11
@@ -158,7 +158,7 @@ PRUEBAS
 RAMAS Y RELEASES
     develop  -> rama de trabajo: todo se hace aqui (commits, PRs y releases).
                 Cada push compila Windows y Linux (CI) y actualiza la
-                pre-release "Kyfa (develop)" con los descargables.
+                pre-release "Kyfa vX.Y.Z (develop)" con los descargables.
     main     -> solo versiones muy estables; develop se fusiona en main
                 cuando el dueno del proyecto lo aprueba.
     Para publicar una version (desde develop):

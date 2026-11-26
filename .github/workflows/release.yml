@@ -1,8 +1,8 @@
 # Publica los descargables de Kyfa para Windows y Linux.
 #
-# - Cada push a `develop` actualiza la pre-release "Kyfa (develop)"
+# - Cada push a `develop` actualiza la pre-release "Kyfa vX.Y.Z (develop)"
 #   (etiqueta `develop-build`) con la ultima version compilada.
-# - Una etiqueta `vX.Y.Z` (p. ej. `git tag v0.2.0 && git push --tags`)
+# - Una etiqueta `vX.Y.Z` (p. ej. `git tag v0.2.1 && git push --tags`)
 #   crea una release estable con los mismos archivos.
 name: Release
 
@@ -82,6 +82,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: Cargo.toml
+          sparse-checkout-cone-mode: false
+      - name: Version
+        run: echo "VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v7
         with:
           path: dist
@@ -97,8 +103,8 @@ jobs:
           gh release create develop-build dist/* \
             --prerelease \
             --target "$GITHUB_SHA" \
-            --title "Kyfa (develop)" \
-            --notes "Compilación automática de la rama \`develop\` (commit ${GITHUB_SHA::7}). Puede tener cambios sin probar.
+            --title "Kyfa v$VERSION (develop)" \
+            --notes "Kyfa v$VERSION — compilación automática de la rama \`develop\` (commit ${GITHUB_SHA::7}). Puede tener cambios sin probar.
 
           **Windows:** descarga \`kyfa-windows-x64.zip\` (o el \`.exe\` suelto) y ejecuta \`kyfa.exe\`.
           **Debian / Ubuntu / Mint / Pop!_OS:** \`sudo apt install ./kyfa_amd64.deb\`
