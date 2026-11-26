@@ -154,10 +154,13 @@ PRUEBAS
     cargo test        (en Windows y en Linux)
 
 RAMAS Y RELEASES
-    main     -> version estable.
-    develop  -> desarrollo; cada push compila Windows y Linux (CI) y actualiza
-                la pre-release "Kyfa (develop)" con los descargables.
-    Para publicar una version estable: git tag v0.2.0 && git push origin v0.2.0
+    develop  -> rama de trabajo: todo se hace aqui (commits, PRs y releases).
+                Cada push compila Windows y Linux (CI) y actualiza la
+                pre-release "Kyfa (develop)" con los descargables.
+    main     -> solo versiones muy estables; develop se fusiona en main
+                cuando el dueno del proyecto lo aprueba.
+    Para publicar una version (desde develop):
+        git tag v0.3.0 && git push origin v0.3.0
 
 PRIMER USO
 ----------
