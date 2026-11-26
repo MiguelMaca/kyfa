@@ -323,6 +323,13 @@ impl Core {
 
     /// Escribe el archivo de Equalizer APO e intenta enlazarlo desde su config.txt.
     pub fn apply_eq(&self) {
+        if !cfg!(windows) {
+            self.log.push(
+                Level::Warn,
+                "En Linux el ecualizador del sistema se hace con EasyEffects (PipeWire): Kyfa guarda tus bandas pero no las aplica.",
+            );
+            return;
+        }
         let cfg = self.cfg.lock().unwrap().clone();
         let snap = self.snap.lock().unwrap().clone();
         let text = eq::apo_text(&snap.mic_name, &cfg.mic_eq, &snap.out_name, &cfg.output_eq);
@@ -516,7 +523,9 @@ pub fn open_path(p: &Path) {
     {
         let _ = std::process::Command::new("explorer").arg(p).spawn();
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    crate::sys_linux::open(p);
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = p;
 }
 
@@ -529,6 +538,8 @@ pub fn reveal_path(p: &Path) {
             .raw_arg(format!("/select,\"{}\"", p.display()))
             .spawn();
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    crate::sys_linux::reveal(p);
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = p;
 }

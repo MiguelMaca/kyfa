@@ -1,4 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+// Fuera de Windows no se usan el motor virtual ni su DSP: sin avisos por eso.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 mod clips;
 mod config;
@@ -32,6 +34,16 @@ mod sys_win;
 mod virtual_setup_win;
 #[cfg(not(windows))]
 mod stubs;
+#[cfg(target_os = "linux")]
+mod audio_linux;
+#[cfg(target_os = "linux")]
+mod monitors_linux;
+#[cfg(target_os = "linux")]
+mod pulse_linux;
+#[cfg(target_os = "linux")]
+mod recorder_linux;
+#[cfg(target_os = "linux")]
+mod sys_linux;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -82,6 +94,8 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title(config::APP_NAME)
+            // Linux: une la ventana con kyfa.desktop (icono y nombre en el panel).
+            .with_app_id("kyfa")
             .with_inner_size(shot_size().unwrap_or([1120.0, 760.0]))
             .with_min_inner_size([480.0, 520.0]),
         renderer: eframe::Renderer::Glow,

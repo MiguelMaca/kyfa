@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Kyfa
+GenericName=Audio Mixer
+GenericName[es]=Mezclador de audio
+Comment=Per-category audio mixer, device switching and clips
+Comment[es]=Mezclador de audio por categorías, cambio de dispositivos y clips
+Exec=kyfa
+Icon=kyfa
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+Keywords=audio;mixer;volume;pulseaudio;pipewire;clips;
+StartupWMClass=kyfa

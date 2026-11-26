@@ -157,8 +157,8 @@ pub struct ClipCfg {
 
 impl Default for ClipCfg {
     fn default() -> Self {
-        let videos = std::env::var_os("USERPROFILE")
-            .map(|p| PathBuf::from(p).join("Videos").join("Kyfa"))
+        let videos = home_dir()
+            .map(|p| p.join("Videos").join("Kyfa"))
             .unwrap_or_else(|| PathBuf::from("clips"));
         Self {
             seconds: 30,
@@ -270,10 +270,28 @@ fn appdata() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(PathBuf::from)
 }
 
+#[cfg(windows)]
 pub fn base_dir() -> PathBuf {
     appdata()
         .map(|p| p.join(DATA_DIR))
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Linux y otros: `$XDG_CONFIG_HOME/kyfa` (normalmente `~/.config/kyfa`).
+#[cfg(not(windows))]
+pub fn base_dir() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| home_dir().map(|h| h.join(".config")))
+        .map(|p| p.join("kyfa"))
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Carpeta personal del usuario (`%USERPROFILE%` en Windows, `$HOME` en Linux).
+pub fn home_dir() -> Option<PathBuf> {
+    let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(var).filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
 /// Carpeta de la version anterior (AudioDeck), para migrar la configuracion.
@@ -366,6 +384,10 @@ impl Config {
         // Los codificadores de versiones viejas siguen siendo validos; "auto" es nuevo.
         if !["auto", "nvenc", "amf", "qsv", "x264"].contains(&c.clip.encoder.as_str()) {
             c.clip.encoder = "auto".into();
+        }
+        // El motor virtual (VB-CABLE + WASAPI) solo existe en Windows.
+        if !cfg!(windows) {
+            c.engine.enabled = false;
         }
         c
     }

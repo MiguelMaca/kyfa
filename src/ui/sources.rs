@@ -151,7 +151,7 @@ impl App {
             let hint = if has_sonar {
                 "Detectamos SteelSeries Sonar: se graban todos sus canales (Gaming, Chat, Media y Aux), así entra el juego, Discord y lo demás."
             } else {
-                "Graba el dispositivo predeterminado de Windows y lo sigue si lo cambias."
+                "Graba el dispositivo de salida predeterminado del sistema."
             };
             if toggle_row(ui, "Automático (recomendado)", hint, &mut auto) {
                 cfg.clip.devices = if auto { Vec::new() } else { auto_outputs(&snap.outputs) };

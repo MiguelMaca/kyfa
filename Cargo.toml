@@ -2,7 +2,8 @@
 name = "kyfa"
 version = "0.1.0"
 edition = "2021"
-description = "Kyfa: mezclador de audio por categorias, cambio de dispositivos, motor virtual, EQ y clips (Windows)"
+description = "Kyfa: mezclador de audio por categorias, cambio de dispositivos, EQ y clips (Windows y Linux)"
+repository = "https://github.com/MiguelMaca/kyfa"
 
 [dependencies]
 eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts"] }
@@ -10,6 +11,11 @@ eframe = { version = "0.37.0", default-features = false, features = ["glow", "de
 egui = { version = "0.37.0", default-features = false, features = ["monochrome_emoji_fonts"] }
 serde = { version = "1.0", features = ["derive"] }
 toml = "1.2"
+
+# Linux: la ventana necesita X11 y/o Wayland (winit no compila sin uno de ellos).
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-core = "=0.62.2"
@@ -40,6 +46,21 @@ features = [
   "Win32_Graphics_Dxgi_Common",
   "Win32_Graphics_Gdi",
   "Win32_UI_HiDpi",
+]
+
+# Paquete .deb (Debian/Ubuntu/Mint/Pop!_OS): `cargo deb`.
+[package.metadata.deb]
+maintainer = "Miguel Macario <78888022+MiguelMaca@users.noreply.github.com>"
+section = "sound"
+priority = "optional"
+extended-description = """Mezclador de audio por categorias (Discord, Juegos, Musica, Otros) para PulseAudio y PipeWire: volumen y silencio por categoria, mandar cada categoria a otro dispositivo, cambio rapido de salida y microfono, y clips de pantalla con ffmpeg."""
+depends = "$auto, libgl1, libxkbcommon0, libx11-6, libxcursor1, libxrandr2, libxi6, pulseaudio-utils"
+recommends = "ffmpeg, x11-xserver-utils, zenity"
+assets = [
+  ["target/release/kyfa", "usr/bin/", "755"],
+  ["packaging/linux/kyfa.desktop", "usr/share/applications/", "644"],
+  ["assets/kyfa.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+  ["README.md", "usr/share/doc/kyfa/README", "644"],
 ]
 
 [profile.release]

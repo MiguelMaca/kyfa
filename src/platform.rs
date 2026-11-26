@@ -21,11 +21,37 @@ pub use crate::virtual_setup_win::run_elevated as create_virtual_device;
 #[cfg(windows)]
 pub use crate::virtual_setup_win::rename_device;
 
-#[cfg(not(windows))]
+// Linux: audio (PulseAudio/PipeWire), pantallas y clips reales; el motor
+// virtual, la creacion del dispositivo y los atajos globales no existen aqui.
+#[cfg(target_os = "linux")]
+pub use crate::audio_linux::spawn as spawn_audio;
+#[cfg(target_os = "linux")]
+pub use crate::monitors_linux::{list as list_monitors, thumbnail as monitor_thumbnail};
+#[cfg(target_os = "linux")]
+pub use crate::pulse_linux::set_default_device;
+#[cfg(target_os = "linux")]
+pub use crate::recorder_linux::Recorder;
+#[cfg(target_os = "linux")]
+pub use crate::stubs::{create_virtual_device, rename_device, spawn_engine, spawn_hotkeys};
+
+// Otros sistemas (macOS...): solo compila, sin audio.
+#[cfg(not(any(windows, target_os = "linux")))]
 pub use crate::stubs::{
-    list_monitors, monitor_thumbnail, set_default_device, create_virtual_device, rename_device, spawn_audio, spawn_engine, spawn_hotkeys,
-    Recorder,
+    create_virtual_device, list_monitors, monitor_thumbnail, rename_device, set_default_device, spawn_audio, spawn_engine,
+    spawn_hotkeys, Recorder,
 };
+
+/// Nombre del sistema para los textos de la interfaz.
+pub const OS_NAME: &str = if cfg!(windows) {
+    "Windows"
+} else if cfg!(target_os = "linux") {
+    "Linux"
+} else {
+    "el sistema"
+};
+
+/// El motor virtual de Kyfa (VB-CABLE + WASAPI) solo existe en Windows.
+pub const HAS_ENGINE: bool = cfg!(windows);
 
 #[cfg(windows)]
 pub use crate::sys_win::{foreground_window, pick_folder, recycle};
@@ -34,11 +60,17 @@ pub use crate::sys_win::{foreground_window, pick_folder, recycle};
 pub fn foreground_window() -> isize {
     0
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn pick_folder(_owner: isize, initial: &std::path::Path, title: &str) -> Option<std::path::PathBuf> {
+    crate::sys_linux::pick_folder(initial, title)
+}
+#[cfg(target_os = "linux")]
+pub use crate::sys_linux::recycle;
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn pick_folder(_owner: isize, _initial: &std::path::Path, _title: &str) -> Option<std::path::PathBuf> {
     None
 }
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn recycle(path: &std::path::Path) -> Result<(), String> {
     std::fs::remove_file(path).map_err(|e| e.to_string())
 }

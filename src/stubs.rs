@@ -1,4 +1,6 @@
-//! Implementaciones vacias para sistemas que no son Windows.
+//! Implementaciones vacias de lo que un sistema no tiene (en Linux: el motor
+//! virtual, crear el dispositivo y los atajos globales; en otros, todo).
+#![cfg_attr(target_os = "linux", allow(dead_code, unused_imports))]
 
 use crate::config::{ClipCfg, Config};
 use crate::core::{Core, Notify};
@@ -16,7 +18,7 @@ pub fn spawn_audio(
     _beat: Arc<crate::core::Beat>,
 ) -> JoinHandle<()> {
     thread::spawn(move || {
-        snap.lock().unwrap().error = Some("Kyfa solo funciona en Windows.".into());
+        snap.lock().unwrap().error = Some("Kyfa aún no tiene audio en este sistema (solo Windows y Linux).".into());
     })
 }
 
@@ -35,7 +37,7 @@ pub fn set_default_device(_id: &str) -> Result<(), String> {
 }
 
 pub fn create_virtual_device(_state: &Arc<Mutex<crate::model::SetupState>>) -> Result<(), String> {
-    Err("Solo en Windows.".into())
+    Err("El dispositivo virtual de Kyfa solo existe en Windows.".into())
 }
 
 pub fn rename_device(_id: &str, _name: &str) -> Result<(), String> {

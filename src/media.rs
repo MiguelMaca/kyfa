@@ -32,6 +32,11 @@ pub struct ClipMeta {
     pub duration: f64,
 }
 
+#[cfg(windows)]
+use crate::engine_win::Playback;
+#[cfg(target_os = "linux")]
+use crate::sys_linux::Playback;
+
 fn ffmpeg_cmd(ffmpeg: &Path) -> Command {
     let mut c = Command::new(ffmpeg);
     c.stdin(Stdio::null());
@@ -49,10 +54,14 @@ pub fn ffmpeg_path(configured: &str) -> Result<PathBuf, String> {
     {
         crate::recorder_win::find_ffmpeg(configured)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        crate::recorder_linux::find_ffmpeg(configured)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = configured;
-        Err("solo disponible en Windows".into())
+        Err("solo disponible en Windows y Linux".into())
     }
 }
 
@@ -207,8 +216,8 @@ struct Run {
     clock: Arc<Clock>,
     children: Vec<Child>,
     threads: Vec<JoinHandle<()>>,
-    #[cfg(windows)]
-    _out: Option<crate::engine_win::Playback>,
+    #[cfg(any(windows, target_os = "linux"))]
+    _out: Option<Playback>,
 }
 
 impl Drop for Run {
@@ -218,7 +227,7 @@ impl Drop for Run {
             let _ = c.kill();
             let _ = c.wait();
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         drop(self._out.take());
         for t in self.threads.drain(..) {
             let _ = t.join();
@@ -387,9 +396,9 @@ impl Player {
         }
 
         // Audio: f32 estereo 48 kHz hacia la salida predeterminada.
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         let mut out_stream = None;
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         {
             let audio = ffmpeg_cmd(&self.ffmpeg)
                 .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-ss", &ss, "-i"])
@@ -408,7 +417,7 @@ impl Player {
                     }
                     children.push(c);
                     let (clock2, vol) = (clock.clone(), self.volume.clone());
-                    let pb = crate::engine_win::Playback::start(Box::new(move |buf: &mut [f32]| {
+                    let pb = Playback::start(Box::new(move |buf: &mut [f32]| {
                         let mut r = ring.lock().unwrap();
                         let take = buf.len().min(r.len()) & !1;
                         let g = f32::from_bits(vol.load(Ordering::Relaxed));
@@ -429,7 +438,7 @@ impl Player {
                 Err(_) => clock.hand_over(A_NONE),
             }
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "linux")))]
         clock.hand_over(A_NONE);
 
         // Si la salida de audio no arranca, el video no se queda esperando.
@@ -454,7 +463,7 @@ impl Player {
             clock,
             children,
             threads,
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "linux"))]
             _out: out_stream,
         });
     }

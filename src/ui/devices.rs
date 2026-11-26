@@ -160,17 +160,30 @@ impl App {
     pub(super) fn page_devices(&mut self, ui: &mut Ui, cfg: &mut Config, snap: &Snapshot, dt: f32) {
         card(ui, |ui| {
             let sub = if cfg.engine.enabled {
-                "Kyfa manda la mezcla aquí. Cambiarlo es instantáneo y no afecta a los programas."
+                "Kyfa manda la mezcla aquí. Cambiarlo es instantáneo y no afecta a los programas.".to_string()
             } else {
-                "Toca un dispositivo para que Windows suene por él."
+                format!("Toca un dispositivo para que {} suene por él.", crate::platform::OS_NAME)
             };
-            card_header(ui, "", "Salida", sub, |_| {});
+            card_header(ui, "", "Salida", &sub, |_| {});
             self.output_picker(ui, cfg, snap, dt, 230.0);
         });
         ui.add_space(GAP);
         self.mic_card(ui, cfg, snap, dt);
         ui.add_space(GAP);
-        self.engine_card(ui, cfg, snap, dt);
+        if crate::platform::HAS_ENGINE {
+            self.engine_card(ui, cfg, snap, dt);
+        } else {
+            card(ui, |ui| {
+                card_header(ui, "", "Kyfa virtual", "Solo en Windows", |_| {});
+                ui.add(
+                    egui::Label::new(small_muted(
+                        "En Linux, PipeWire/PulseAudio ya permite mandar cada programa a un dispositivo distinto: \
+                         usa «Sale por» en cada categoría de Mezcla. Para ecualizar todo el sistema usa EasyEffects.",
+                    ))
+                    .wrap(),
+                );
+            });
+        }
         ui.add_space(GAP);
         self.voice_in_clips(ui, cfg);
     }

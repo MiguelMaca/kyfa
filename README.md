@@ -1,5 +1,43 @@
-Kyfa - mezclador de audio, cambio de dispositivos, motor virtual, EQ y clips (Windows 10/11)
-==========================================================================================
+Kyfa - mezclador de audio, cambio de dispositivos, motor virtual, EQ y clips (Windows y Linux)
+=============================================================================================
+
+DESCARGAR
+---------
+En la pagina de Releases del repositorio (https://github.com/MiguelMaca/kyfa/releases):
+
+- "Kyfa (develop)": la ultima compilacion de la rama develop (se actualiza sola
+  con cada cambio). Las versiones estables se llaman "Kyfa vX.Y.Z".
+
+Windows 10/11
+  kyfa-windows-x64.zip  -> descomprime y abre kyfa.exe (o baja kyfa-windows-x64.exe
+  suelto). Para los clips, pon ffmpeg.exe junto a kyfa.exe o en el PATH.
+
+Linux (x86_64, PulseAudio o PipeWire)
+  Debian / Ubuntu / Mint / Pop!_OS:
+      sudo apt install ./kyfa_amd64.deb
+  Cualquier otra distro (Fedora, Arch, openSUSE...):
+      tar xzf kyfa-linux-x86_64.tar.gz
+      cd kyfa && ./install.sh          (instala en ~/.local, sin sudo)
+      ./install.sh --uninstall         (para quitarlo)
+  Programas que usa (el .deb los instala o recomienda):
+      pactl y pacat   -> pulseaudio-utils (Debian/Ubuntu/Fedora) o libpulse (Arch)
+      ffmpeg          -> para los clips
+      xrandr, zenity  -> elegir pantalla y carpeta (opcionales)
+
+KYFA EN LINUX
+-------------
+Funciona con PulseAudio y con PipeWire (pipewire-pulse, lo normal en Ubuntu 22.10+,
+Fedora y Arch). Que hace y que no:
+- SI: mezclador por categorias (volumen y silencio por programa), "Sale por"
+  (mandar una categoria a otro dispositivo), cambiar la salida y el microfono
+  predeterminados, volumen/silencio del microfono, clips de pantalla con ffmpeg
+  (x11grab + audio del sistema y tu voz) y reproductor de clips.
+- NO (son de Windows): motor "Kyfa virtual" / dispositivo VB-CABLE, ecualizador
+  aplicado (en Linux usa EasyEffects), atajos globales de teclado, medidores
+  de nivel en vivo y audio de clips separado por programa.
+- Clips en Wayland: x11grab solo ve las apps de XWayland. Para grabar la
+  pantalla completa inicia sesion en X11 ("Ubuntu en Xorg").
+- Configuracion: ~/.config/kyfa/config.toml. Clips: ~/Videos/Kyfa.
 
 (Antes se llamaba Onda, y antes AudioDeck. La configuracion sigue en
 %APPDATA%\Onda para no perder nada; el ejecutable ahora es kyfa.exe. Si tu
@@ -74,8 +112,8 @@ presiona la nueva combinacion)
    Ctrl+Shift+F9   iniciar/detener el buffer
    Ctrl+Shift+F11  silenciar/activar microfono
 
-REQUISITOS
-----------
+REQUISITOS (WINDOWS)
+--------------------
 - Windows 10 21H2 o superior / Windows 11 (la captura de audio por programa usa
   "process loopback" de WASAPI, disponible desde esa version).
 - Rust (https://rustup.rs) y "Build Tools for Visual Studio" con la carga
@@ -104,8 +142,22 @@ Diagnostico (debug): cargo run -- --selftest [--clip 8]
    prueba el cambio de dispositivo (re-aplica el actual, no cambia nada) y el
    motor virtual; con --beep reproduce un tono en el canal y mide si sale.
 
-PRUEBAS DE LA LOGICA NEUTRAL (se pueden correr incluso en Linux)
-    cargo test --features eframe/x11
+COMPILAR EN LINUX
+    Debian/Ubuntu:
+      sudo apt install build-essential pkg-config libx11-dev libxcursor-dev \
+        libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+    Luego:
+      cargo build --release          (queda en target/release/kyfa)
+      cargo deb                      (paquete .deb; requiere `cargo install cargo-deb`)
+
+PRUEBAS
+    cargo test        (en Windows y en Linux)
+
+RAMAS Y RELEASES
+    main     -> version estable.
+    develop  -> desarrollo; cada push compila Windows y Linux (CI) y actualiza
+                la pre-release "Kyfa (develop)" con los descargables.
+    Para publicar una version estable: git tag v0.2.0 && git push origin v0.2.0
 
 PRIMER USO
 ----------

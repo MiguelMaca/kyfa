@@ -1,0 +1,105 @@
+# Publica los descargables de Kyfa para Windows y Linux.
+#
+# - Cada push a `develop` actualiza la pre-release "Kyfa (develop)"
+#   (etiqueta `develop-build`) con la ultima version compilada.
+# - Una etiqueta `vX.Y.Z` (p. ej. `git tag v0.2.0 && git push --tags`)
+#   crea una release estable con los mismos archivos.
+name: Release
+
+on:
+  push:
+    branches: [develop]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilar
+        run: cargo build --release --locked
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/kyfa | Out-Null
+          Copy-Item target/release/kyfa.exe, README.md dist/kyfa/
+          Compress-Archive -Path dist/kyfa/* -DestinationPath dist/kyfa-windows-x64.zip
+          Copy-Item target/release/kyfa.exe dist/kyfa-windows-x64.exe
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows
+          path: |
+            dist/kyfa-windows-x64.zip
+            dist/kyfa-windows-x64.exe
+
+  linux:
+    # Ubuntu 22.04: glibc 2.35, el binario funciona en la mayoria de distros actuales.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libx11-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb
+      - name: Compilar
+        run: cargo build --release --locked
+      - name: Empaquetar .tar.gz
+        run: |
+          mkdir -p dist/kyfa
+          cp target/release/kyfa packaging/linux/kyfa.desktop packaging/linux/install.sh assets/kyfa.svg README.md dist/kyfa/
+          chmod +x dist/kyfa/kyfa dist/kyfa/install.sh
+          tar -C dist -czf dist/kyfa-linux-x86_64.tar.gz kyfa
+      - name: Empaquetar .deb
+        run: |
+          cargo deb --no-build --output dist/kyfa_amd64.deb
+      - uses: actions/upload-artifact@v6
+        with:
+          name: linux
+          path: |
+            dist/kyfa-linux-x86_64.tar.gz
+            dist/kyfa_amd64.deb
+
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release estable (etiqueta v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Kyfa $GITHUB_REF_NAME" --generate-notes
+      - name: Pre-release de develop
+        if: github.ref == 'refs/heads/develop'
+        run: |
+          gh release delete develop-build --yes --cleanup-tag || true
+          gh release create develop-build dist/* \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Kyfa (develop)" \
+            --notes "Compilación automática de la rama \`develop\` (commit ${GITHUB_SHA::7}). Puede tener cambios sin probar.
+
+          **Windows:** descarga \`kyfa-windows-x64.zip\` (o el \`.exe\` suelto) y ejecuta \`kyfa.exe\`.
+          **Debian / Ubuntu / Mint / Pop!_OS:** \`sudo apt install ./kyfa_amd64.deb\`
+          **Otras distros:** descomprime \`kyfa-linux-x86_64.tar.gz\` y ejecuta \`./install.sh\`."

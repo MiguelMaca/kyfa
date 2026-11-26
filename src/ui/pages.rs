@@ -472,6 +472,14 @@ impl App {
                  (salida general a todo lo que pasa por Kyfa; micrófono al micrófono virtual).",
                 GREEN,
             );
+        } else if !cfg!(windows) {
+            notice(
+                ui,
+                "",
+                "En Linux, Kyfa guarda tus bandas pero no las aplica: para ecualizar el micrófono y la salida \
+                 usa EasyEffects (PipeWire) con los mismos valores.",
+                MUTED,
+            );
         } else {
             notice(
                 ui,
@@ -493,7 +501,7 @@ impl App {
             }
         });
         ui.add_space(GAP);
-        if !live {
+        if !live && cfg!(windows) {
             ui.horizontal_wrapped(|ui| {
                 if button(ui, "Aplicar con Equalizer APO", Kind::Primary, true).clicked() {
                     self.commit(cfg);

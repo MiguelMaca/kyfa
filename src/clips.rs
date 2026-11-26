@@ -13,6 +13,7 @@ use std::time::SystemTime;
 
 pub const SEG_SECONDS: u32 = 1;
 
+#[cfg_attr(not(windows), allow(dead_code))]
 /// Fabricante de la GPU a la que esta conectada la pantalla capturada.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Vendor {
@@ -37,6 +38,7 @@ impl Vendor {
     }
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 /// Pantalla que se va a grabar, tal como la numera ddagrab.
 #[derive(Clone, Copy, Debug)]
 pub struct CaptureTarget {
@@ -45,6 +47,7 @@ pub struct CaptureTarget {
     pub vendor: Vendor,
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 /// Codificador efectivo ("auto" se resuelve segun la GPU de la pantalla).
 pub fn resolve_encoder(encoder: &str, vendor: Vendor) -> &'static str {
     match encoder {
@@ -67,10 +70,12 @@ pub fn ring_segments(seconds: u32) -> u32 {
     seconds.max(5).div_ceil(SEG_SECONDS) + 8
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn s(xs: &[&str]) -> Vec<String> {
     xs.iter().map(|x| x.to_string()).collect()
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn record_args(c: &ClipCfg, buffer_dir: &Path, t: CaptureTarget) -> Vec<String> {
     let fps = c.fps.clamp(10, 144);
     let br = c.bitrate_mbps.clamp(2, 100);

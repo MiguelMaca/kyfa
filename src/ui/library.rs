@@ -302,7 +302,7 @@ impl App {
                     }
                     let label = if picking { "Eligiendo…" } else { "Cambiar carpeta" };
                     if button_sized(ui, label, Kind::Primary, !picking, 32.0)
-                        .on_hover_text("Elige la carpeta con el explorador de Windows")
+                        .on_hover_text("Elige la carpeta con el explorador de archivos")
                         .clicked()
                     {
                         self.pick_folder(&ctx, FolderTarget::Clips, &cfg.clip.output_dir);
@@ -345,7 +345,7 @@ impl App {
                         close = true;
                     }
                     if button_sized(ui, "Abrir con…", Kind::Ghost, true, 30.0)
-                        .on_hover_text("Abrir con el reproductor de Windows")
+                        .on_hover_text("Abrir con el reproductor del sistema")
                         .clicked()
                     {
                         external = Some(p.path.clone());
