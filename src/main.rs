@@ -96,6 +96,11 @@ fn main() -> eframe::Result {
             .with_title(config::APP_NAME)
             // Linux: une la ventana con kyfa.desktop (icono y nombre en el panel).
             .with_app_id("kyfa")
+            .with_icon(std::sync::Arc::new(eframe::egui::IconData {
+                rgba: include_bytes!("../assets/kyfa-64.rgba").to_vec(),
+                width: 64,
+                height: 64,
+            }))
             .with_inner_size(shot_size().unwrap_or([1120.0, 760.0]))
             .with_min_inner_size([480.0, 520.0]),
         renderer: eframe::Renderer::Glow,

@@ -6,7 +6,7 @@ use super::theme::*;
 use super::widgets::*;
 use super::App;
 use crate::config::Config;
-use eframe::egui::{self, vec2, RichText, Sense, Ui};
+use eframe::egui::{vec2, RichText, Sense, Ui};
 
 impl App {
     pub(super) fn page_settings(&mut self, ui: &mut Ui, cfg: &mut Config) {
@@ -44,8 +44,7 @@ impl App {
                 ui.vertical_centered(|ui| {
                     ui.spacing_mut().item_spacing.y = 4.0;
                     let (r, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
-                    ui.painter().rect_filled(r, egui::CornerRadius::same(12), SURFACE);
-                    logo(ui.painter(), r.shrink(9.0), ACCENT);
+                    app_icon(ui.painter(), r);
                     ui.add_space(2.0);
                     ui.label(RichText::new("Kyfa").font(semibold(14.0)).color(TEXT));
                     ui.label(RichText::new(format!("Versión {}", env!("CARGO_PKG_VERSION"))).size(12.0).color(MUTED));

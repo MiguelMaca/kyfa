@@ -5,6 +5,9 @@ edition = "2021"
 description = "Kyfa: mezclador de audio por categorias, cambio de dispositivos, EQ y clips (Windows y Linux)"
 repository = "https://github.com/MiguelMaca/kyfa"
 
+[build-dependencies]
+winresource = "0.1"
+
 [dependencies]
 eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts"] }
 # Solo para activar los iconos monocromaticos (emoji) de las fuentes de egui.

@@ -550,7 +550,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.add_space(6.0);
                     let (r, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
-                    logo(ui.painter(), r, ACCENT);
+                    logo(ui.painter(), r);
                     ui.add_space(2.0);
                     ui.label(RichText::new("Kyfa").font(semibold(19.0)).color(TEXT));
                 });
@@ -658,7 +658,7 @@ impl App {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
-                    logo(ui.painter(), r, ACCENT);
+                    logo(ui.painter(), r);
                     ui.label(RichText::new("Kyfa").font(semibold(18.0)).color(TEXT));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let rec = status.recording;

@@ -594,17 +594,39 @@ pub fn device_glyph(p: &egui::Painter, rect: Rect, kind: DevKind, color: Color32
     }
 }
 
-/// Logotipo: una sola onda.
-pub fn logo(p: &egui::Painter, rect: Rect, color: Color32) {
-    // Kyfa: cuadro redondeado del acento con cinco barras de nivel.
+/// Simbolo de Kyfa: tres barras de nivel y la «K». Geometria en unidades del
+/// alto del simbolo (la misma que usa packaging/make_icons.py).
+const LOGO_W: f32 = 1.227;
+const LOGO_BAR_W: f32 = 0.12;
+const LOGO_BARS: [(f32, f32, f32); 3] = [(0.060, 0.335, 0.661), (0.285, 0.172, 0.824), (0.502, 0.0, 1.0)];
+/// La «K» es concava: se dibuja en dos mitades convexas.
+const LOGO_K_TOP: [(f32, f32); 5] = [(0.648, 0.335), (0.940, 0.039), (1.227, 0.039), (0.841, 0.494), (0.648, 0.494)];
+const LOGO_K_BOT: [(f32, f32); 5] = [(0.648, 0.490), (0.844, 0.490), (1.227, 0.944), (0.948, 0.944), (0.648, 0.644)];
+const LOGO_BAR: Color32 = Color32::from_rgb(0x7D, 0x71, 0xFA);
+const LOGO_K: Color32 = Color32::from_rgb(0xE8, 0xE6, 0xFD);
+
+/// Logotipo (solo el simbolo), centrado y ajustado a `rect`.
+pub fn logo(p: &egui::Painter, rect: Rect) {
+    let unit = (rect.width() / LOGO_W).min(rect.height());
+    let origin = rect.center() - vec2(LOGO_W * unit, unit) / 2.0;
+    let at = |(x, y): (f32, f32)| origin + vec2(x * unit, y * unit);
+    for (cx, top, bot) in LOGO_BARS {
+        let r = Rect::from_min_max(at((cx - LOGO_BAR_W / 2.0, top)), at((cx + LOGO_BAR_W / 2.0, bot)));
+        p.rect_filled(r, CornerRadius::same((r.width() / 2.0) as u8), LOGO_BAR);
+    }
+    for half in [&LOGO_K_TOP, &LOGO_K_BOT] {
+        p.add(Shape::convex_polygon(half.iter().map(|&q| at(q)).collect(), LOGO_K, Stroke::NONE));
+    }
+}
+
+/// Icono de la app: cuadro oscuro con borde violeta y el simbolo.
+pub fn app_icon(p: &egui::Painter, rect: Rect) {
     let side = rect.width().min(rect.height());
     let sq = Rect::from_center_size(rect.center(), vec2(side, side));
-    p.rect_filled(sq, CornerRadius::same((side * 0.3) as u8), color);
-    let s = Stroke::new((side * 0.075).max(1.5), ON_ACCENT);
-    for (k, hh) in [(0.2, 0.42), (0.35, 0.2), (0.5, 0.58), (0.65, 0.3), (0.8, 0.1)] {
-        let x = sq.left() + side * k;
-        p.line_segment([pos2(x, sq.center().y - side * hh / 2.0), pos2(x, sq.center().y + side * hh / 2.0)], s);
-    }
+    let radius = CornerRadius::same((side * 0.235) as u8);
+    p.rect_filled(sq, radius, Color32::from_rgb(0x17, 0x15, 0x2C));
+    p.rect_stroke(sq, radius, Stroke::new((side * 0.02).max(1.0), Color32::from_rgb(0x6A, 0x5E, 0xE0)), egui::StrokeKind::Inside);
+    logo(p, Rect::from_center_size(sq.center(), vec2(side * 0.56, side * 0.56)));
 }
 
 pub fn fmt_size(bytes: u64) -> String {

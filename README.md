@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/kyfa-logo.png" alt="Kyfa" width="420"></p>
+
 Kyfa - mezclador de audio, cambio de dispositivos, motor virtual, EQ y clips (Windows y Linux)
 =============================================================================================
 
