@@ -27,10 +27,11 @@ K = [(0.648, 0.335), (0.940, 0.039), (1.227, 0.039), (0.841, 0.494),
 BAR_MID = (0x6C, 0x5F, 0xF8)
 BAR_END = (0xAB, 0xA3, 0xFE)
 K_COLOR = (0xE8, 0xE6, 0xFD)
-BG_TOP = (0x22, 0x1E, 0x40)
-BG_BOT = (0x0B, 0x0C, 0x17)
-BORDER_TOP = (0x8E, 0x80, 0xFF)
-BORDER_BOT = (0x3A, 0x34, 0x6A)
+# Contorno de la K: sin fondo, la K clara se perderia sobre fondos claros.
+K_EDGE = (0x6C, 0x5F, 0xF8)
+K_EDGE_W = 0.03  # en unidades del alto del simbolo
+# Ancho del simbolo respecto al lado del icono (sin fondo, casi a tope).
+MARK_FILL = 0.94
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "assets")
@@ -40,15 +41,6 @@ def lerp(a, b, t):
     return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
 
 
-def vgrad(size, top, bot):
-    w, h = size
-    g = Image.new("RGBA", size)
-    d = ImageDraw.Draw(g)
-    for y in range(h):
-        d.line([(0, y), (w, y)], fill=lerp(top, bot, y / max(h - 1, 1)) + (255,))
-    return g
-
-
 def bar_gradient(h):
     """Barra: clara en las puntas, mas intensa al centro."""
     g = Image.new("RGBA", (1, h))
@@ -56,6 +48,29 @@ def bar_gradient(h):
         t = abs(y / max(h - 1, 1) - 0.5) * 2  # 0 centro, 1 puntas
         g.putpixel((0, y), lerp(BAR_MID, BAR_END, t ** 1.6) + (255,))
     return g
+
+
+def inset_polygon(pts, d):
+    """Encoge un poligono (sentido horario en pantalla) una distancia d."""
+    import math
+    n = len(pts)
+    # Sentido: area con signo (y hacia abajo).
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    sgn = 1 if area > 0 else -1
+    lines = []
+    for i in range(n):
+        (ax, ay), (bx, by) = pts[i], pts[(i + 1) % n]
+        dx, dy = bx - ax, by - ay
+        ln = math.hypot(dx, dy)
+        nx, ny = -dy / ln * sgn, dx / ln * sgn  # normal hacia adentro
+        lines.append(((ax + nx * d, ay + ny * d), (dx, dy)))
+    out = []
+    for i in range(n):
+        (p1, d1), (p2, d2) = lines[i - 1], lines[i]
+        den = d1[0] * d2[1] - d1[1] * d2[0]
+        t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / den
+        out.append((p1[0] + d1[0] * t, p1[1] + d1[1] * t))
+    return out
 
 
 def draw_mark(img, x0, y0, unit):
@@ -69,29 +84,18 @@ def draw_mark(img, x0, y0, unit):
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, grad.size[0] - 1, h - 1], radius=grad.size[0] / 2, fill=255)
         img.paste(grad, (int(round(l)), int(round(t))), mask)
     d = ImageDraw.Draw(img)
-    d.polygon([(x0 + x * unit, y0 + y * unit) for x, y in K], fill=K_COLOR + (255,))
+    pts = [(x0 + x * unit, y0 + y * unit) for x, y in K]
+    # Contorno hacia adentro: se dibuja el borde y encima la K encogida.
+    d.polygon(pts, fill=K_EDGE + (255,))
+    d.polygon(inset_polygon(pts, K_EDGE_W * unit), fill=K_COLOR + (255,))
 
 
 def render_icon(size):
+    """Icono sin fondo: solo las barras y la K, centradas y casi a todo lo ancho."""
     s = 4  # supersampling
     n = size * s
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    radius = n * 0.235
-    inset = n * 0.02
-    box = [inset, inset, n - inset, n - inset]
-    # Borde (degradado) y fondo.
-    border = vgrad((n, n), BORDER_TOP, BORDER_BOT)
-    mask = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(box, radius=radius, fill=255)
-    img.paste(border, (0, 0), mask)
-    bw = max(n * 0.009, s * 1.0)
-    inner = [box[0] + bw, box[1] + bw, box[2] - bw, box[3] - bw]
-    bg = vgrad((n, n), BG_TOP, BG_BOT)
-    mask = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(inner, radius=radius - bw, fill=255)
-    img.paste(bg, (0, 0), mask)
-    # Simbolo centrado (ocupa ~60% del ancho).
-    unit = n * 0.56 / W
+    unit = n * MARK_FILL / W
     draw_mark(img, (n - W * unit) / 2, (n - unit) / 2, unit)
     return img.resize((size, size), Image.LANCZOS)
 
@@ -111,7 +115,12 @@ def svg_mark(unit=100.0, ox=0.0, oy=0.0, ident=""):
             f'height="{(bot - top) * unit:.2f}" rx="{BAR_W * unit / 2:.2f}" fill="url(#bar{ident})"/>'
         )
     pts = " ".join(f"{ox + x * unit:.2f},{oy + y * unit:.2f}" for x, y in K)
-    shapes.append(f'<polygon points="{pts}" fill="#{"%02X%02X%02X" % K_COLOR}"/>')
+    sw = K_EDGE_W * unit
+    shapes.append(
+        f'<polygon points="{pts}" fill="#{"%02X%02X%02X" % K_COLOR}" stroke="#{"%02X%02X%02X" % K_EDGE}" '
+        f'stroke-width="{2 * sw:.2f}" stroke-linejoin="miter" paint-order="fill" clip-path="url(#kclip{ident})"/>'
+    )
+    parts.append(f'<clipPath id="kclip{ident}"><polygon points="{pts}"/></clipPath>')
     return parts, shapes
 
 
@@ -120,18 +129,12 @@ def hexc(c):
 
 
 def write_svgs():
-    # Icono 256x256.
+    # Icono 256x256, sin fondo.
     n = 256
-    unit = n * 0.56 / W
+    unit = n * MARK_FILL / W
     defs, shapes = svg_mark(unit, (n - W * unit) / 2, (n - unit) / 2, "i")
-    inset, radius = n * 0.02, n * 0.235
     icon = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n} {n}" width="{n}" height="{n}">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{hexc(BG_TOP)}"/><stop offset="1" stop-color="{hexc(BG_BOT)}"/></linearGradient>
-    <linearGradient id="border" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{hexc(BORDER_TOP)}"/><stop offset="1" stop-color="{hexc(BORDER_BOT)}"/></linearGradient>
-    {"".join(defs)}
-  </defs>
-  <rect x="{inset + 1.5:.2f}" y="{inset + 1.5:.2f}" width="{n - 2 * inset - 3:.2f}" height="{n - 2 * inset - 3:.2f}" rx="{radius - 1.5:.2f}" fill="url(#bg)" stroke="url(#border)" stroke-width="3"/>
+  <defs>{"".join(defs)}</defs>
   {"".join(shapes)}
 </svg>
 '''

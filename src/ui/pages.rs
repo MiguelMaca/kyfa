@@ -176,11 +176,11 @@ impl App {
                     if speaker_button(ui, muted_now, "general").clicked() {
                         cfg.engine.muted = !cfg.engine.muted;
                     }
-                    ui.spacing_mut().slider_width = (ui.available_width() - 54.0).max(60.0);
+                    ui.spacing_mut().slider_width = (ui.available_width() - 62.0).max(60.0);
                     ui.add(egui::Slider::new(&mut cfg.engine.master, 0.0..=1.0).show_value(false))
                         .on_hover_text("Volumen general de Kyfa");
                     ui.label(
-                        RichText::new(format!("{:.0}", cfg.engine.master * 100.0))
+                        RichText::new(if muted_now { "Mudo".to_string() } else { format!("{:.0}%", cfg.engine.master * 100.0) })
                             .size(13.5)
                             .color(if muted_now { FAINT } else { MUTED }),
                     );
@@ -314,9 +314,9 @@ impl App {
             ui.add_space(10.0);
             ui.horizontal(|ui| {
                 ui.visuals_mut().selection.bg_fill = if cat.muted { SURFACE_3 } else { color };
-                ui.spacing_mut().slider_width = (ui.available_width() - 40.0).max(60.0);
+                ui.spacing_mut().slider_width = (ui.available_width() - 50.0).max(60.0);
                 ui.add(egui::Slider::new(&mut cat.volume, 0.0..=1.0).show_value(false));
-                ui.label(RichText::new(format!("{:.0}", cat.volume * 100.0)).size(13.5).color(if cat.muted { FAINT } else { MUTED }));
+                ui.label(RichText::new(if cat.muted { "Mudo".to_string() } else { format!("{:.0}%", cat.volume * 100.0) }).size(13.5).color(if cat.muted { FAINT } else { MUTED }));
             });
             let w = ui.available_width();
             let (bar, _) = ui.allocate_exact_size(vec2(w, 4.0), Sense::hover());

@@ -619,14 +619,10 @@ pub fn logo(p: &egui::Painter, rect: Rect) {
     }
 }
 
-/// Icono de la app: cuadro oscuro con borde violeta y el simbolo.
+/// Icono de la app: solo el simbolo (barras y K), sin fondo, como el del .exe.
 pub fn app_icon(p: &egui::Painter, rect: Rect) {
     let side = rect.width().min(rect.height());
-    let sq = Rect::from_center_size(rect.center(), vec2(side, side));
-    let radius = CornerRadius::same((side * 0.235) as u8);
-    p.rect_filled(sq, radius, Color32::from_rgb(0x17, 0x15, 0x2C));
-    p.rect_stroke(sq, radius, Stroke::new((side * 0.02).max(1.0), Color32::from_rgb(0x6A, 0x5E, 0xE0)), egui::StrokeKind::Inside);
-    logo(p, Rect::from_center_size(sq.center(), vec2(side * 0.56, side * 0.56)));
+    logo(p, Rect::from_center_size(rect.center(), vec2(side * 0.94, side * 0.94)));
 }
 
 pub fn fmt_size(bytes: u64) -> String {

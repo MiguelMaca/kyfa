@@ -44,15 +44,11 @@ pub(crate) enum Page {
 }
 
 impl Page {
-    /// Secciones de la barra lateral (Configuracion va aparte, abajo).
-    const MAIN: [Page; 7] = [
-        Page::Mixer,
-        Page::Devices,
-        Page::Eq,
-        Page::Clips,
-        Page::Library,
-        Page::Sources,
-        Page::Activity,
+    /// Grupos de la barra lateral: rotulo y sus secciones.
+    const GROUPS: [(&'static str, &'static [Page]); 3] = [
+        ("AUDIO", &[Page::Mixer, Page::Devices, Page::Eq]),
+        ("CLIPS", &[Page::Clips, Page::Library, Page::Sources]),
+        ("GENERAL", &[Page::Activity]),
     ];
     /// Pestanas de la barra inferior (ventanas angostas).
     const ALL: [Page; 8] = [
@@ -69,7 +65,7 @@ impl Page {
         match self {
             Page::Mixer => "Mezcla",
             Page::Devices => "Dispositivos",
-            Page::Clips => "Clips",
+            Page::Clips => "Grabar clips",
             Page::Library => "Mis clips",
             Page::Sources => "Audio del clip",
             Page::Eq => "Ecualizador",
@@ -81,7 +77,7 @@ impl Page {
         match self {
             Page::Mixer => "Mezcla",
             Page::Devices => "Equipo",
-            Page::Clips => "Clips",
+            Page::Clips => "Grabar",
             Page::Library => "Galería",
             Page::Sources => "Fuentes",
             Page::Eq => "EQ",
@@ -428,18 +424,43 @@ impl App {
                     ui.label(RichText::new(self.page.subtitle()).size(13.0).color(MUTED));
                 }
             });
+            // En ventanas angostas la barra superior ya tiene los clips.
+            if ui.ctx().content_rect().width() < 760.0 {
+                return;
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
-                let rec = status.recording;
-                let save = if status.saving > 0 { "Guardando…" } else { "Guardar clip" };
-                let kind = if rec { Kind::Record } else { Kind::Secondary };
-                if button_sized(ui, save, kind, rec && status.saving == 0, 36.0)
-                    .on_hover_text(format!("Guarda los últimos {} s ({})", status.target, cfg.hotkeys.save_clip))
-                    .clicked()
-                {
-                    self.core.save_clip();
+                let on = self.core.clips_on();
+                if !on {
+                    // Sin clips activos no hay nada que guardar: el boton los activa.
+                    if button_sized(ui, "Activar clips", Kind::Primary, true, 36.0)
+                        .on_hover_text(format!(
+                            "Kyfa empieza a guardar en memoria los últimos {} s ({})",
+                            cfg.clip.seconds, cfg.hotkeys.toggle_buffer
+                        ))
+                        .clicked()
+                    {
+                        self.set_clips(cfg, true);
+                    }
+                } else {
+                    let ready = status.recording && status.saving == 0;
+                    let save = if status.saving > 0 {
+                        "Guardando…"
+                    } else if status.recording {
+                        "Guardar clip"
+                    } else {
+                        "Preparando…"
+                    };
+                    if button_sized(ui, save, Kind::Record, ready, 36.0)
+                        .on_hover_text(format!("Guarda los últimos {} s ({})", status.target, cfg.hotkeys.save_clip))
+                        .clicked()
+                    {
+                        self.core.save_clip();
+                    }
+                    let (_, color) = clip_state(on, status.recording);
+                    let (r, _) = ui.allocate_exact_size(vec2(8.0, 24.0), Sense::hover());
+                    led(ui.painter(), r.center(), 3.5, color, !status.recording || pulse(ui.ctx()) > 0.45);
                 }
-                self.clips_switch(ui, status, cfg);
             });
         });
         ui.add_space(14.0);
@@ -447,36 +468,6 @@ impl App {
         ui.painter()
             .line_segment([pos2(r.left(), r.top()), pos2(r.right(), r.top())], Stroke::new(1.0, BORDER));
         ui.add_space(22.0);
-    }
-
-    /// Pastilla "Clips" con su interruptor (encabezado de cada pagina).
-    fn clips_switch(&mut self, ui: &mut egui::Ui, status: &ClipStatus, cfg: &mut Config) {
-        let on = self.core.clips_on();
-        let (text, color) = clip_state(on, status.recording);
-        Frame::new()
-            .fill(SURFACE)
-            .corner_radius(CornerRadius::same(18))
-            .inner_margin(Margin { left: 14, right: 6, top: 6, bottom: 6 })
-            .show(ui, |ui| {
-                // El encabezado va de derecha a izquierda: interruptor, texto y punto.
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 10.0;
-                    let mut v = on;
-                    if toggle(ui, &mut v)
-                        .on_hover_text(format!(
-                            "{} los clips ({})",
-                            if on { "Desactivar" } else { "Activar" },
-                            cfg.hotkeys.toggle_buffer
-                        ))
-                        .changed()
-                    {
-                        self.set_clips(cfg, v);
-                    }
-                    ui.label(RichText::new(text).size(13.0).color(if on { TEXT } else { MUTED }));
-                    let (r, _) = ui.allocate_exact_size(vec2(8.0, 24.0), Sense::hover());
-                    led(ui.painter(), r.center(), 3.5, color, on && (!status.recording || pulse(ui.ctx()) > 0.45));
-                });
-            });
     }
 
     /// Tarjeta de clips en la barra lateral: estado y su interruptor.
@@ -554,11 +545,21 @@ impl App {
                     ui.add_space(2.0);
                     ui.label(RichText::new("Kyfa").font(semibold(19.0)).color(TEXT));
                 });
-                ui.add_space(18.0);
-                for page in Page::MAIN {
-                    if self.nav_item(ui, page).clicked() {
-                        self.go(page);
+                ui.add_space(14.0);
+                for (label, pages) in Page::GROUPS {
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        ui.add_space(12.0);
+                        ui.label(RichText::new(label).font(semibold(10.5)).color(FAINT).extra_letter_spacing(1.2));
+                    });
+                    ui.add_space(2.0);
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    for &page in pages {
+                        if self.nav_item(ui, page).clicked() {
+                            self.go(page);
+                        }
                     }
+                    ui.spacing_mut().item_spacing.y = 8.0;
                 }
                 // Lo de abajo se dibuja de abajo hacia arriba.
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
@@ -576,7 +577,7 @@ impl App {
     fn nav_item(&self, ui: &mut egui::Ui, page: Page) -> egui::Response {
         let selected = self.page == page;
         let w = ui.available_width();
-        let (rect, resp) = ui.allocate_exact_size(vec2(w, 40.0), Sense::click());
+        let (rect, resp) = ui.allocate_exact_size(vec2(w, 36.0), Sense::click());
         let hovered = resp.hovered();
         let p = ui.painter();
         if selected {
@@ -662,9 +663,10 @@ impl App {
                     ui.label(RichText::new("Kyfa").font(semibold(18.0)).color(TEXT));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let rec = status.recording;
-                        if button_sized(ui, "Clip", Kind::Primary, rec && status.saving == 0, 30.0)
-                            .on_hover_text(format!("Guardar clip ({})", cfg.hotkeys.save_clip))
-                            .clicked()
+                        if self.core.clips_on()
+                            && button_sized(ui, "Guardar clip", Kind::Record, rec && status.saving == 0, 30.0)
+                                .on_hover_text(format!("Guardar clip ({})", cfg.hotkeys.save_clip))
+                                .clicked()
                         {
                             self.core.save_clip();
                         }
