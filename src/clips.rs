@@ -144,8 +144,9 @@ pub fn record_args(c: &ClipCfg, buffer_dir: &Path, t: CaptureTarget) -> Vec<Stri
             "h264_nvenc",
             "-preset",
             "p4",
+            // "hq": un clip no necesita baja latencia, y "ll" bajaba mucho la calidad.
             "-tune",
-            "ll",
+            "hq",
             "-rc",
             "vbr",
             "-forced-idr",
@@ -302,6 +303,7 @@ mod tests {
         let j = record_args(&c, Path::new("buf"), PRIMARY_NV).join(" ");
         assert!(j.contains("ddagrab=output_idx=0:framerate=60"));
         assert!(j.contains("h264_nvenc"));
+        assert!(j.contains("-tune hq"));
         assert!(!j.contains("hwdownload"));
         assert!(!j.contains("init_hw_device"));
         assert!(j.contains("-segment_wrap 38"));

@@ -185,7 +185,8 @@ impl App {
         if let Some(loader) = lib.loader.as_mut() {
             for (path, meta) in loader.done.lock().unwrap().drain(..) {
                 let tex = meta.thumb.as_ref().map(|rgba| {
-                    let img = egui::ColorImage::from_rgba_unmultiplied(
+                    // Opaco (alfa 255): premultiplicado es igual y evita convertir cada pixel.
+                    let img = egui::ColorImage::from_rgba_premultiplied(
                         [media::THUMB_W as usize, media::THUMB_H as usize],
                         rgba,
                     );
@@ -208,7 +209,8 @@ impl App {
             p.poll();
             if let Some((seq, rgba)) = p.frame_since(lib.seq) {
                 lib.seq = seq;
-                let img = egui::ColorImage::from_rgba_unmultiplied(
+                // Opaco (alfa 255): premultiplicado es igual y evita convertir cada pixel.
+                let img = egui::ColorImage::from_rgba_premultiplied(
                     [media::VIDEO_W as usize, media::VIDEO_H as usize],
                     &rgba,
                 );
@@ -218,7 +220,9 @@ impl App {
                 }
             }
             if p.is_playing() {
-                ctx.request_repaint_after(Duration::from_millis(15));
+                // Repintar en cada refresco de la pantalla (vsync): con un temporizador
+                // de 15 ms los cuadros de 60 fps salian a destiempo y se veian a saltos.
+                ctx.request_repaint();
             }
         }
     }

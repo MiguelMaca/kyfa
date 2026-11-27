@@ -32,6 +32,9 @@ use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::WindowsAndMessaging::MB_OK;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// ffmpeg de grabacion por encima de lo normal: con un juego (o emulador) usando
+/// toda la CPU, a prioridad normal ddagrab perdia cuadros y el clip salia a saltos.
+const ABOVE_NORMAL_PRIORITY_CLASS: u32 = 0x0000_8000;
 const CHANNELS: usize = 2;
 /// Bloque de mezcla: 10 ms.
 const BLOCK_FRAMES: usize = SAMPLE_RATE as usize / 100;
@@ -137,7 +140,7 @@ impl Recorder {
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::from(log))
-            .creation_flags(CREATE_NO_WINDOW)
+            .creation_flags(CREATE_NO_WINDOW | ABOVE_NORMAL_PRIORITY_CLASS)
             .spawn()
             .map_err(|e| format!("no se pudo ejecutar ffmpeg: {e}"))?;
         let stdin = child.stdin.take().ok_or("sin stdin de ffmpeg")?;

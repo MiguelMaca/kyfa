@@ -4,7 +4,7 @@
 //! comprimir y a audio f32, asi no hace falta ninguna biblioteca de video.
 //! - Miniatura: un cuadro a 1 s del inicio, guardado en %APPDATA%\Onda\thumbs
 //!   para no volver a generarlo.
-//! - Reproductor: un ffmpeg para el video (960x540, 30 fps) y otro para el
+//! - Reproductor: un ffmpeg para el video (1280x720, 60 fps) y otro para el
 //!   audio. El reloj es el audio que ya sono: el video se muestra cuando le toca.
 //!   Pausar o saltar a otro punto reinicia ambos en esa posicion.
 
@@ -19,9 +19,10 @@ use std::time::{Duration, Instant, SystemTime};
 
 pub const THUMB_W: u32 = 320;
 pub const THUMB_H: u32 = 180;
-pub const VIDEO_W: u32 = 960;
-pub const VIDEO_H: u32 = 540;
-const VIDEO_FPS: f64 = 30.0;
+pub const VIDEO_W: u32 = 1280;
+pub const VIDEO_H: u32 = 720;
+/// Igual que los clips: a 30 fps un clip de 60 se veia entrecortado.
+const VIDEO_FPS: f64 = 60.0;
 const RATE: f64 = 48_000.0;
 
 /// Miniatura y duracion de un clip.
@@ -297,7 +298,8 @@ impl Player {
         if seq == seen {
             return None;
         }
-        self.frame.data.lock().unwrap().clone().map(|f| (seq, f))
+        // Se entrega el cuadro (no una copia): son 3.7 MB, 60 veces por segundo.
+        self.frame.data.lock().unwrap().take().map(|f| (seq, f))
     }
 
     /// Llamar en cada cuadro de la interfaz: detecta el final del clip.
