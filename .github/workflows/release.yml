@@ -1,7 +1,8 @@
 # Publica los descargables de Kyfa para Windows y Linux.
 #
-# - Cada push a `develop` actualiza la pre-release "Kyfa vX.Y.Z (develop)"
-#   (etiqueta `develop-build`) con la ultima version compilada.
+# - Cada push a `develop` actualiza la release "Kyfa vX.Y.Z (develop)"
+#   (etiqueta `develop-build`) con la ultima version compilada y la marca
+#   como la ultima ("Latest") en la portada del repositorio.
 # - Una etiqueta `vX.Y.Z` (p. ej. `git tag v0.2.1 && git push --tags`)
 #   crea una release estable con los mismos archivos.
 name: Release
@@ -95,13 +96,13 @@ jobs:
       - name: Release estable (etiqueta v*)
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --title "Kyfa $GITHUB_REF_NAME" --generate-notes
-      - name: Pre-release de develop
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Kyfa $GITHUB_REF_NAME" --generate-notes --latest
+      - name: Release de develop (la ultima)
         if: github.ref == 'refs/heads/develop'
         run: |
           gh release delete develop-build --yes --cleanup-tag || true
           gh release create develop-build dist/* \
-            --prerelease \
+            --latest \
             --target "$GITHUB_SHA" \
             --title "Kyfa v$VERSION (develop)" \
             --notes "Kyfa v$VERSION — compilación automática de la rama \`develop\` (commit ${GITHUB_SHA::7}). Puede tener cambios sin probar.

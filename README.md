@@ -158,7 +158,8 @@ PRUEBAS
 RAMAS Y RELEASES
     develop  -> rama de trabajo: todo se hace aqui (commits, PRs y releases).
                 Cada push compila Windows y Linux (CI) y actualiza la
-                pre-release "Kyfa vX.Y.Z (develop)" con los descargables.
+                release "Kyfa vX.Y.Z (develop)" con los descargables; es la
+                que aparece como la ultima ("Latest") en GitHub.
     main     -> solo versiones muy estables; develop se fusiona en main
                 cuando el dueno del proyecto lo aprueba.
     Para publicar una version (desde develop):
