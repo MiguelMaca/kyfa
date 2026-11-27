@@ -1,6 +1,6 @@
 [package]
 name = "kyfa"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "Kyfa: mezclador de audio por categorias, cambio de dispositivos, EQ y clips (Windows y Linux)"
 repository = "https://github.com/MiguelMaca/kyfa"
